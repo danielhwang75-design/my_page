@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>나의 시작 페이지</title>
+<style>
+:root{--bg:linear-gradient(160deg,#e8eefc,#f7f3ee);--fg:#1d2433;--sub:#5d6678;--card:#fff;--line:#d8dce6;--accent:#3b64d8}
+@media (prefers-color-scheme:dark){:root{--bg:linear-gradient(160deg,#111827,#1c1a27);--fg:#eef1f8;--sub:#a3abbd;--card:#232a3a;--line:#394255;--accent:#8aa8ff}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+#hello{color:var(--sub);font-size:1.15rem}
+#time{font-size:clamp(3.5rem,14vw,7rem);font-weight:300;font-variant-numeric:tabular-nums;line-height:1.15}
+#date{color:var(--sub);font-size:1.25rem;margin-bottom:36px}
+form{display:flex;gap:8px;width:min(640px,100%)}
+input,select,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:12px 16px}
+#q{flex:1;min-width:0}
+button{cursor:pointer}
+.go{background:var(--accent);border-color:var(--accent);color:var(--card)}
+#links{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:32px;width:min(720px,100%)}
+.item{display:flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.item a{color:var(--fg);text-decoration:none;padding:12px 18px}
+.del{display:none;border:0;background:none;padding:8px 12px 8px 0;color:var(--sub)}
+.editing .del{display:block}
+#add{display:none;margin-top:14px;flex-wrap:wrap;justify-content:center}
+#add.show{display:flex}
+#edit{margin-top:20px;background:none;border:0;color:var(--sub);font-size:.9rem}
+</style>
+</head>
+<body>
+<div id="hello"></div>
+<div id="time"></div>
+<div id="date"></div>
+
+<form id="search">
+  <select id="engine" aria-label="검색 엔진">
+    <option value="https://www.google.com/search?q=">Google</option>
+    <option value="https://search.naver.com/search.naver?query=">네이버</option>
+    <option value="https://www.youtube.com/results?search_query=">YouTube</option>
+  </select>
+  <input id="q" type="search" placeholder="검색어를 입력하세요" aria-label="검색어" autofocus autocomplete="off">
+  <button class="go">검색</button>
+</form>
+
+<div id="links"></div>
+<form id="add">
+  <input id="name" placeholder="이름" required>
+  <input id="url" placeholder="주소 (예: daum.net)" required>
+  <button>추가</button>
+</form>
+<button id="edit" type="button">바로가기 편집</button>
+
+<script>
+const $ = id => document.getElementById(id);
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+function tick() {
+  const now = new Date(), h = now.getHours();
+  $('time').textContent = now.toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'});
+  $('date').textContent = now.toLocaleDateString('ko-KR', {year:'numeric', month:'long', day:'numeric', weekday:'long'});
+  $('hello').textContent = h < 5 ? '늦은 밤이에요' : h < 12 ? '좋은 아침이에요' : h < 18 ? '좋은 오후예요' : '좋은 저녁이에요';
+}
+tick();
+setInterval(tick, 1000);
+
+const saved = load('engine', null);
+if (saved) $('engine').value = saved;
+$('engine').onchange = () => save('engine', $('engine').value);
+$('search').onsubmit = e => {
+  e.preventDefault();
+  const q = $('q').value.trim();
+  if (q) location.href = $('engine').value + encodeURIComponent(q);
+};
+
+let links = load('links', [
+  ['네이버','https://www.naver.com'], ['Google','https://www.google.com'],
+  ['YouTube','https://www.youtube.com'], ['Gmail','https://mail.google.com']
+]);
+function draw() {
+  $('links').replaceChildren(...links.map(([name, url], i) => {
+    const box = document.createElement('div'); box.className = 'item';
+    const a = document.createElement('a'); a.textContent = name; a.href = url;
+    const x = document.createElement('button'); x.className = 'del'; x.textContent = '✕';
+    x.setAttribute('aria-label', name + ' 삭제');
+    x.onclick = () => { links.splice(i, 1); save('links', links); draw(); };
+    box.append(a, x); return box;
+  }));
+}
+draw();
+
+$('edit').onclick = () => {
+  const on = $('links').classList.toggle('editing');
+  $('add').classList.toggle('show', on);
+  $('edit').textContent = on ? '편집 완료' : '바로가기 편집';
+};
+$('add').onsubmit = e => {
+  e.preventDefault();
+  let url = $('url').value.trim();
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  links.push([$('name').value.trim(), url]);
+  save('links', links); draw(); e.target.reset();
+};
+</script>
+</body>
+</html>
